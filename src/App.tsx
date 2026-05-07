@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import './App.css'
 
 type FormPayload = {
   name: string
@@ -27,34 +26,35 @@ async function postObject(payload: FormPayload) {
 }
 
 function App() {
-  const [name, setName] = useState('Apple MacBook Pro 16')
-  const [dataText, setDataText] = useState(EXAMPLE)
+  const [name, setName] = useState('')
+  const [dataText, setDataText] = useState('')
   const [parseError, setParseError] = useState<string | null>(null)
 
   const mutation = useMutation({ mutationFn: postObject })
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    let data: unknown
-    try {
-      data = dataText.trim() ? JSON.parse(dataText) : null
-      setParseError(null)
-    } catch (err) {
-      setParseError(err instanceof Error ? err.message : 'Invalid JSON')
-      return
-    }
-    mutation.mutate({ name, data })
-  }
-
   return (
     <main>
       <h1>Create object</h1>
-      <form onSubmit={onSubmit}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          let data: unknown
+          try {
+            data = dataText.trim() ? JSON.parse(dataText) : null
+            setParseError(null)
+          } catch (err) {
+            setParseError(err instanceof Error ? err.message : 'Invalid JSON')
+            return
+          }
+          mutation.mutate({ name, data })
+        }}
+      >
         <label>
           Name
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="Apple MacBook Pro 16"
             required
           />
         </label>
@@ -63,6 +63,7 @@ function App() {
           <textarea
             value={dataText}
             onChange={(e) => setDataText(e.target.value)}
+            placeholder={EXAMPLE}
             rows={10}
             spellCheck={false}
           />
@@ -72,13 +73,12 @@ function App() {
         </button>
       </form>
 
-      {parseError && <p className="error">JSON parse error: {parseError}</p>}
-      {mutation.isError && (
+      {parseError ? (<p className="error">JSON parse error: {parseError}</p>) :
+          mutation.isError ? (
         <p className="error">Error: {mutation.error.message}</p>
-      )}
-      {mutation.isSuccess && (
+      ) : mutation.isSuccess ? (
         <pre className="result">{JSON.stringify(mutation.data, null, 2)}</pre>
-      )}
+      ) : null}
     </main>
   )
 }
